@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>Fotos zu PDF</title>
+<style>
+  /* ===== Grundlagen ===== */
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --akzent: #4f46e5;
+    --akzent-dunkel: #4338ca;
+    --akzent-hell: #eef2ff;
+    --gruen: #16a34a;
+    --gruen-hell: #dcfce7;
+    --rot: #dc2626;
+    --text: #1e293b;
+    --text-leise: #64748b;
+    --rand: #e2e8f0;
+    --karte: #ffffff;
+    --bg: #f1f5f9;
+    --schatten: 0 1px 3px rgba(15,23,42,.08), 0 1px 2px rgba(15,23,42,.06);
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 18px;
+    line-height: 1.5;
+    padding: 0 16px calc(120px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+
+  /* ===== Kopf ===== */
+  header { text-align: center; padding: 32px 8px 20px; }
+  header .icon {
+    font-size: 52px; line-height: 1;
+    display: inline-block; margin-bottom: 8px;
+  }
+  header h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+  header p { color: var(--text-leise); font-size: 17px; margin-top: 6px; }
+
+  /* ===== Karten ===== */
+  .karte {
+    background: var(--karte);
+    border: 1px solid var(--rand);
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--schatten);
+  }
+  .schritt-nr {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--akzent); color: #fff; font-weight: 700; font-size: 16px;
+    margin-right: 10px; flex-shrink: 0;
+  }
+  .schritt-kopf { display: flex; align-items: center; margin-bottom: 16px; }
+  .schritt-kopf h2 { font-size: 20px; font-weight: 700; }
+
+  /* ===== Auswahl-Bereich ===== */
+  .dropzone {
+    border: 3px dashed #c7d2fe;
+    background: var(--akzent-hell);
+    border-radius: 16px;
+    padding: 36px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, transform .1s;
+    user-select: none;
+  }
+  .dropzone:active { transform: scale(.99); }
+  .dropzone.hover { background: #e0e7ff; border-color: var(--akzent); }
+  .dropzone .plus { font-size: 44px; line-height: 1; margin-bottom: 8px; }
+  .dropzone .haupt { font-size: 19px; font-weight: 700; color: var(--akzent-dunkel); }
+  .dropzone .neben { font-size: 15px; color: var(--text-leise); margin-top: 4px; }
+  #fileInput { display: none; }
+
+  /* ===== Bilderliste ===== */
+  .liste { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .liste:empty { margin-top: 0; }
+  .bild-zeile {
+    display: flex; align-items: center; gap: 12px;
+    background: #fff; border: 1px solid var(--rand); border-radius: 14px;
+    padding: 10px;
+  }
+  .thumb {
+    width: 60px; height: 60px; border-radius: 10px; object-fit: cover;
+    background: #e2e8f0; flex-shrink: 0;
+  }
+  .bild-info { flex: 1; min-width: 0; }
+  .bild-info .nr { font-weight: 700; font-size: 15px; color: var(--akzent); }
+  .bild-info .name {
+    font-size: 14px; color: var(--text-leise);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .bild-aktionen { display: flex; gap: 6px; flex-shrink: 0; }
+  .mini-btn {
+    width: 40px; height: 40px; border-radius: 10px;
+    border: 1px solid var(--rand); background: #f8fafc;
+    font-size: 20px; cursor: pointer; color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    transition: background .12s;
+  }
+  .mini-btn:active { background: #e2e8f0; }
+  .mini-btn:disabled { opacity: .3; cursor: default; }
+  .mini-btn.loeschen { color: var(--rot); }
+
+  /* ===== Name ===== */
+  label.feld-label { display: block; font-weight: 600; font-size: 16px; margin-bottom: 8px; }
+  #nameInput {
+    width: 100%; font-size: 18px; padding: 14px 16px;
+    border: 2px solid var(--rand); border-radius: 12px;
+    font-family: inherit; color: var(--text); background: #fff;
+  }
+  #nameInput:focus { outline: none; border-color: var(--akzent); }
+  .datei-vorschau {
+    margin-top: 12px; font-size: 15px; color: var(--text-leise);
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .datei-vorschau strong { color: var(--akzent-dunkel); font-weight: 700; word-break: break-all; }
+
+  /* ===== Aktionsleiste unten ===== */
+  .aktions-leiste {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,.92);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--rand);
+    padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+    z-index: 20;
+  }
+  .aktions-leiste .inner { max-width: 640px; margin: 0 auto; }
+  .haupt-btn {
+    width: 100%; font-size: 20px; font-weight: 700;
+    padding: 18px; border: none; border-radius: 14px;
+    background: var(--akzent); color: #fff; cursor: pointer;
+    font-family: inherit;
+    transition: background .15s, transform .1s, opacity .15s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .haupt-btn:active { transform: scale(.99); background: var(--akzent-dunkel); }
+  .haupt-btn:disabled { background: #cbd5e1; cursor: default; }
+
+  /* ===== Fortschritt ===== */
+  .fortschritt { display: none; margin-top: 4px; }
+  .fortschritt.an { display: block; }
+  .balken-bg { height: 8px; background: var(--rand); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+  .balken { height: 100%; width: 0%; background: var(--akzent); border-radius: 99px; transition: width .2s; }
+  .fortschritt-text { font-size: 14px; color: var(--text-leise); text-align: center; margin-top: 6px; }
+
+  /* ===== Erfolg ===== */
+  .erfolg {
+    display: none;
+    background: var(--gruen-hell); border: 1px solid #bbf7d0;
+    border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 16px;
+  }
+  .erfolg.an { display: block; animation: pop .3s ease; }
+  @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .erfolg .haken { font-size: 40px; }
+  .erfolg h3 { color: #15803d; font-size: 20px; margin: 6px 0; }
+  .erfolg p { color: #166534; font-size: 15px; margin-bottom: 14px; word-break: break-all; }
+  .erfolg .dl-btn {
+    display: inline-block; background: var(--gruen); color: #fff;
+    text-decoration: none; font-weight: 700; font-size: 17px;
+    padding: 14px 24px; border-radius: 12px;
+  }
+
+  /* ===== Datenschutz-Hinweis ===== */
+  .hinweis {
+    text-align: center; font-size: 14px; color: var(--text-leise);
+    padding: 8px 16px 24px; display: flex; align-items: center;
+    justify-content: center; gap: 6px;
+  }
+
+  /* ===== Fehler-Toast ===== */
+  .toast {
+    position: fixed; left: 16px; right: 16px; bottom: 100px;
+    max-width: 608px; margin: 0 auto;
+    background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+    padding: 14px 16px; border-radius: 12px; font-size: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.1);
+    z-index: 30; opacity: 0; transform: translateY(10px);
+    transition: opacity .25s, transform .25s; pointer-events: none;
+  }
+  .toast.an { opacity: 1; transform: translateY(0); }
+
+  .leer-hinweis { color: var(--text-leise); font-size: 15px; text-align: center; padding: 8px 0 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="icon">📄</div>
+    <h1>Fotos zu PDF</h1>
+    <p>Bilder auswählen, Name eingeben, fertig.</p>
+  </header>
+
+  <!-- Erfolgs-Box (erscheint nach Erstellung) -->
+  <div class="erfolg" id="erfolgBox">
+    <div class="haken">✅</div>
+    <h3>PDF ist fertig!</h3>
+    <p id="erfolgName"></p>
+    <a class="dl-btn" id="erfolgDownload" href="#">📥 PDF speichern</a>
+  </div>
+
+  <!-- Schritt 1: Bilder -->
+  <div class="karte">
+    <div class="schritt-kopf">
+      <span class="schritt-nr">1</span>
+      <h2>Bilder auswählen</h2>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <div class="plus">➕</div>
+      <div class="haupt">Hier tippen zum Auswählen</div>
+      <div class="neben">oder Bilder hierher ziehen</div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+
+    <div class="liste" id="liste"></div>
+    <div class="leer-hinweis" id="leerHinweis">Noch keine Bilder ausgewählt.</div>
+  </div>
+
+  <!-- Schritt 2: Name -->
+  <div class="karte">
+    <div class="schritt-kopf">
+      <span class="schritt-nr">2</span>
+      <h2>Name der Datei</h2>
+    </div>
+    <label class="feld-label" for="nameInput">Wie soll die PDF heißen?</label>
+    <input type="text" id="nameInput" placeholder="z.B. Rechnung Stadtwerke" autocomplete="off">
+    <div class="datei-vorschau">
+      Gespeichert als: <strong id="dateiVorschau">Dokument_2026-07-15.pdf</strong>
+    </div>
+  </div>
+
+  <div class="hinweis">
+    🔒 Deine Bilder bleiben auf dem Gerät. Nichts wird ins Internet geladen.
+  </div>
+
+</div>
+
+<!-- Feste Aktionsleiste unten -->
+<div class="aktions-leiste">
+  <div class="inner">
+    <button class="haupt-btn" id="erstellenBtn" disabled>
+      <span id="btnText">📄 PDF erstellen</span>
+    </button>
+    <div class="fortschritt" id="fortschritt">
+      <div class="balken-bg"><div class="balken" id="balken"></div></div>
+      <div class="fortschritt-text" id="fortschrittText">Wird verarbeitet…</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Fotos zu PDF  –  läuft komplett im Browser, ohne Server.
+   Kern: Jedes Bild wird EXIF-korrekt auf ein Canvas gezeichnet,
+   als JPEG neu kodiert und direkt in ein selbst gebautes PDF
+   eingebettet (DCTDecode). Keine externe Bibliothek nötig.
+   ============================================================ */
+
+// ---- Zustand: die Liste der ausgewählten Bilder ----
+let bilder = []; // [{ id, file, url }]
+let idZaehler = 0;
+
+// ---- DOM-Referenzen ----
+const fileInput   = document.getElementById('fileInput');
+const dropzone    = document.getElementById('dropzone');
+const listeEl     = document.getElementById('liste');
+const leerHinweis = document.getElementById('leerHinweis');
+const nameInput   = document.getElementById('nameInput');
+const dateiVorschau = document.getElementById('dateiVorschau');
+const erstellenBtn  = document.getElementById('erstellenBtn');
+const btnText     = document.getElementById('btnText');
+const fortschritt = document.getElementById('fortschritt');
+const balken      = document.getElementById('balken');
+const fortschrittText = document.getElementById('fortschrittText');
+const erfolgBox   = document.getElementById('erfolgBox');
+const erfolgName  = document.getElementById('erfolgName');
+const erfolgDownload = document.getElementById('erfolgDownload');
+const toastEl     = document.getElementById('toast');
+
+// ============================================================
+//  Bild-Auswahl
+// ============================================================
+dropzone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', (e) => {
+  dateienHinzufuegen(e.target.files);
+  fileInput.value = ''; // erlaubt erneutes Wählen derselben Datei
+});
+
+// Drag & Drop (für Windows-PC)
+['dragover','dragenter'].forEach(ev =>
+  dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add('hover'); }));
+['dragleave','dragend','drop'].forEach(ev =>
+  dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove('hover'); }));
+dropzone.addEventListener('drop', e => {
+  if (e.dataTransfer && e.dataTransfer.files) dateienHinzufuegen(e.dataTransfer.files);
+});
+
+function dateienHinzufuegen(fileList) {
+  const neue = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+  if (neue.length === 0) {
+    zeigeToast('Bitte nur Bilder auswählen (JPG, PNG …).');
+    return;
+  }
+  // Nach Dateiname sortieren, damit z.B. Seite 1,2,3 in Reihenfolge kommen
+  neue.sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
+  for (const file of neue) {
+    bilder.push({ id: ++idZaehler, file, url: URL.createObjectURL(file) });
+  }
+  erfolgBox.classList.remove('an'); // alte Erfolgsmeldung ausblenden
+  render();
+}
+
+// ============================================================
+//  Liste anzeigen
+// ============================================================
+function render() {
+  listeEl.innerHTML = '';
+  leerHinweis.style.display = bilder.length ? 'none' : 'block';
+
+  bilder.forEach((b, i) => {
+    const zeile = document.createElement('div');
+    zeile.className = 'bild-zeile';
+    zeile.innerHTML = `
+      <img class="thumb" src="${b.url}" alt="">
+      <div class="bild-info">
+        <div class="nr">Seite ${i + 1}</div>
+        <div class="name">${escapeHtml(b.file.name)}</div>
+      </div>
+      <div class="bild-aktionen">
+        <button class="mini-btn" data-akt="hoch" data-id="${b.id}" ${i === 0 ? 'disabled' : ''} aria-label="nach oben">▲</button>
+        <button class="mini-btn" data-akt="runter" data-id="${b.id}" ${i === bilder.length - 1 ? 'disabled' : ''} aria-label="nach unten">▼</button>
+        <button class="mini-btn loeschen" data-akt="loeschen" data-id="${b.id}" aria-label="löschen">✕</button>
+      </div>`;
+    listeEl.appendChild(zeile);
+  });
+
+  erstellenBtn.disabled = bilder.length === 0;
+  btnText.textContent = bilder.length
+    ? `📄 PDF aus ${bilder.length} ${bilder.length === 1 ? 'Bild' : 'Bildern'} erstellen`
+    : '📄 PDF erstellen';
+}
+
+// Klicks auf Hoch/Runter/Löschen
+listeEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const id = Number(btn.dataset.id);
+  const akt = btn.dataset.akt;
+  const idx = bilder.findIndex(b => b.id === id);
+  if (idx === -1) return;
+
+  if (akt === 'loeschen') {
+    URL.revokeObjectURL(bilder[idx].url);
+    bilder.splice(idx, 1);
+  } else if (akt === 'hoch' && idx > 0) {
+    [bilder[idx - 1], bilder[idx]] = [bilder[idx], bilder[idx - 1]];
+  } else if (akt === 'runter' && idx < bilder.length - 1) {
+    [bilder[idx + 1], bilder[idx]] = [bilder[idx], bilder[idx + 1]];
+  }
+  render();
+});
+
+// ============================================================
+//  Dateiname aufräumen (der "perfekte Name")
+// ============================================================
+function heuteISO() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function saubererName(roh) {
+  let name = (roh || '').trim();
+  if (!name) name = 'Dokument';
+  // Umlaute behutsam behandeln bleibt lesbar; nur problematische Zeichen ersetzen
+  name = name
+    .replace(/[\/\\:*?"<>|]+/g, ' ')   // in Dateinamen verbotene Zeichen
+    .replace(/\s+/g, ' ')              // Mehrfach-Leerzeichen
+    .trim()
+    .replace(/ /g, '_');               // Leerzeichen -> Unterstrich
+  // Datum anhängen, falls nicht schon eine Jahreszahl drin ist
+  if (!/\d{4}/.test(name)) name = `${name}_${heuteISO()}`;
+  return `${name}.pdf`;
+}
+
+function aktualisiereVorschau() {
+  dateiVorschau.textContent = saubererName(nameInput.value);
+}
+nameInput.addEventListener('input', aktualisiereVorschau);
+
+// ============================================================
+//  Ein Bild laden (EXIF-korrekt) und als JPEG neu kodieren
+// ============================================================
+const MAX_KANTE = 2400;   // längste Kante begrenzen -> kleinere PDF
+const JPEG_QUALITAET = 0.9;
+
+async function bildZuJpeg(file) {
+  // 1) Bild EXIF-korrekt dekodieren
+  let quelle, breite, hoehe;
+  try {
+    // createImageBitmap wendet mit 'from-image' die Foto-Drehung korrekt an
+    quelle = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    breite = quelle.width; hoehe = quelle.height;
+  } catch (err) {
+    // Fallback: klassisches <img> (moderne Browser drehen ebenfalls korrekt)
+    quelle = await new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => rej(new Error('Bild nicht lesbar'));
+      img.src = URL.createObjectURL(file);
+    });
+    breite = quelle.naturalWidth; hoehe = quelle.naturalHeight;
+  }
+
+  // 2) Auf sinnvolle Größe herunterrechnen
+  let zW = breite, zH = hoehe;
+  const groessteKante = Math.max(breite, hoehe);
+  if (groessteKante > MAX_KANTE) {
+    const f = MAX_KANTE / groessteKante;
+    zW = Math.round(breite * f);
+    zH = Math.round(hoehe * f);
+  }
+
+  // 3) Auf weißes Canvas zeichnen (weiß, damit transparente PNGs nicht schwarz werden)
+  const canvas = document.createElement('canvas');
+  canvas.width = zW; canvas.height = zH;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, zW, zH);
+  ctx.drawImage(quelle, 0, 0, zW, zH);
+  if (quelle.close) quelle.close(); // Speicher freigeben (ImageBitmap)
+
+  // 4) Als JPEG exportieren -> immer RGB, passt zu DeviceRGB im PDF
+  const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', JPEG_QUALITAET));
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return { jpg: bytes, w: zW, h: zH };
+}
+
+// ============================================================
+//  PDF selbst zusammenbauen (A4, Bild eingepasst und zentriert)
+// ============================================================
+function latin1Bytes(str) {
+  const out = new Uint8Array(str.length);
+  for (let i = 0; i < str.length; i++) out[i] = str.charCodeAt(i) & 0xff;
+  return out;
+}
+function fmt(n) { return (Math.round(n * 1000) / 1000).toString(); }
+
+function baueePDF(seiten) {
+  // A4 in PDF-Punkten (72 dpi): 210 x 297 mm
+  const A4W = 595.276, A4H = 841.890;
+  const chunks = [];
+  let laenge = 0;
+  const offsets = [];
+
+  function push(data) {
+    const bytes = typeof data === 'string' ? latin1Bytes(data) : data;
+    chunks.push(bytes);
+    laenge += bytes.length;
+  }
+  function startObj(num) { offsets[num] = laenge; push(`${num} 0 obj\n`); }
+  function endObj() { push('endobj\n'); }
+
+  push('%PDF-1.4\n');
+  push('%\xE2\xE3\xCF\xD3\n'); // Marker: Datei enthält Binärdaten
+
+  const N = seiten.length;
+  const totalObj = 2 + 3 * N; // Catalog + Pages + je Seite (Page, Content, Image)
+
+  // Catalog (Objekt 1)
+  startObj(1);
+  push('<< /Type /Catalog /Pages 2 0 R >>\n');
+  endObj();
+
+  // Pages (Objekt 2)
+  const kids = [];
+  for (let i = 0; i < N; i++) kids.push(`${3 + i * 3} 0 R`);
+  startObj(2);
+  push(`<< /Type /Pages /Count ${N} /Kids [${kids.join(' ')}] >>\n`);
+  endObj();
+
+  // je Bild: Page, Content, Image
+  for (let i = 0; i < N; i++) {
+    const s = seiten[i];
+    const quer = s.w > s.h;
+    const pw = quer ? A4H : A4W;      // Seitenorientierung folgt dem Bild
+    const ph = quer ? A4W : A4H;
+    const scale = Math.min(pw / s.w, ph / s.h);
+    const dw = s.w * scale, dh = s.h * scale;
+    const ox = (pw - dw) / 2, oy = (ph - dh) / 2;
+
+    const pageNum = 3 + i * 3, contentNum = 4 + i * 3, imgNum = 5 + i * 3;
+
+    // Page-Objekt
+    startObj(pageNum);
+    push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${fmt(pw)} ${fmt(ph)}] `
+       + `/Resources << /XObject << /Im0 ${imgNum} 0 R >> >> /Contents ${contentNum} 0 R >>\n`);
+    endObj();
+
+    // Content-Stream: Bild an Position ox/oy in Größe dw x dh zeichnen
+    const stream = `q ${fmt(dw)} 0 0 ${fmt(dh)} ${fmt(ox)} ${fmt(oy)} cm /Im0 Do Q`;
+    startObj(contentNum);
+    push(`<< /Length ${stream.length} >>\nstream\n`);
+    push(stream);
+    push('\nendstream\n');
+    endObj();
+
+    // Image-XObject: JPEG-Bytes direkt eingebettet
+    startObj(imgNum);
+    push(`<< /Type /XObject /Subtype /Image /Width ${s.w} /Height ${s.h} `
+       + `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${s.jpg.length} >>\nstream\n`);
+    push(s.jpg);
+    push('\nendstream\n');
+    endObj();
+  }
+
+  // Querverweis-Tabelle (xref)
+  const xrefOffset = laenge;
+  const total = totalObj + 1; // inkl. freies Objekt 0
+  push(`xref\n0 ${total}\n`);
+  push('0000000000 65535 f \n');
+  for (let n = 1; n < total; n++) {
+    const off = offsets[n] || 0;
+    push(`${String(off).padStart(10, '0')} 00000 n \n`);
+  }
+  push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+
+  // Alles zu einem Uint8Array zusammenfügen
+  const out = new Uint8Array(laenge);
+  let p = 0;
+  for (const c of chunks) { out.set(c, p); p += c.length; }
+  return out;
+}
+
+// ============================================================
+//  Ablauf: Button gedrückt -> PDF erstellen
+// ============================================================
+let inArbeit = false;
+erstellenBtn.addEventListener('click', async () => {
+  if (inArbeit || bilder.length === 0) return;
+  inArbeit = true;
+  erfolgBox.classList.remove('an');
+  erstellenBtn.disabled = true;
+  fortschritt.classList.add('an');
+  setFortschritt(0, 'Wird vorbereitet…');
+
+  try {
+    const seiten = [];
+    for (let i = 0; i < bilder.length; i++) {
+      setFortschritt(
+        Math.round((i / bilder.length) * 90),
+        `Bild ${i + 1} von ${bilder.length} wird verarbeitet…`
+      );
+      // kurze Pause, damit die Oberfläche flüssig bleibt
+      await new Promise(r => setTimeout(r, 15));
+      try {
+        seiten.push(await bildZuJpeg(bilder[i].file));
+      } catch (e) {
+        throw new Error(`„${bilder[i].file.name}“ konnte nicht gelesen werden.`);
+      }
+    }
+
+    setFortschritt(95, 'PDF wird gebaut…');
+    await new Promise(r => setTimeout(r, 15));
+    const pdfBytes = baueePDF(seiten);
+    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+    const dateiname = saubererName(nameInput.value);
+
+    setFortschritt(100, 'Fertig!');
+    downloadAnbieten(blob, dateiname);
+
+  } catch (e) {
+    zeigeToast(e.message || 'Etwas ist schiefgelaufen. Bitte erneut versuchen.');
+  } finally {
+    fortschritt.classList.remove('an');
+    erstellenBtn.disabled = false;
+    inArbeit = false;
+    render();
+  }
+});
+
+function setFortschritt(prozent, text) {
+  balken.style.width = prozent + '%';
+  fortschrittText.textContent = text;
+}
+
+// PDF herunterladen + Erfolgs-Box mit zusätzlichem Button zeigen
+function downloadAnbieten(blob, dateiname) {
+  const url = URL.createObjectURL(blob);
+
+  // 1) Automatischer Download-Versuch
+  const a = document.createElement('a');
+  a.href = url; a.download = dateiname;
+  document.body.appendChild(a); a.click(); a.remove();
+
+  // 2) Sichtbarer Button als sichere Alternative (wichtig auf Handys)
+  erfolgName.textContent = dateiname;
+  erfolgDownload.href = url;
+  erfolgDownload.download = dateiname;
+  erfolgBox.classList.add('an');
+  erfolgBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ============================================================
+//  Kleine Helfer
+// ============================================================
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+let toastTimer = null;
+function zeigeToast(text) {
+  toastEl.textContent = text;
+  toastEl.classList.add('an');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('an'), 4000);
+}
+
+// Start
+aktualisiereVorschau();
+render();
+</script>
+</body>
+</html>
