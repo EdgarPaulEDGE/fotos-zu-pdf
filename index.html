@@ -3,67 +3,97 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#4f46e5">
-<title>Fotos zu PDF</title>
+<meta name="theme-color" content="#0a0a0b">
+<title>EDGE // Fotos zu PDF</title>
+<meta name="description" content="Mehrere Bilder in eine PDF verwandeln, direkt im Browser. Nichts wird hochgeladen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  /* ===== Grundlagen ===== */
+  /* ===== Grundlagen =====
+     EDGE-Stil, aber alle Schriftgrößen und Klickflächen bleiben so groß wie
+     vorher: das Werkzeug wird von Menschen benutzt, die keine kleinen Ziele
+     treffen wollen. Geändert hat sich das Aussehen, nicht die Ergonomie. */
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   :root {
-    --akzent: #4f46e5;
-    --akzent-dunkel: #4338ca;
-    --akzent-hell: #eef2ff;
-    --gruen: #16a34a;
-    --gruen-hell: #dcfce7;
-    --rot: #dc2626;
-    --text: #1e293b;
-    --text-leise: #64748b;
-    --rand: #e2e8f0;
-    --karte: #ffffff;
-    --bg: #f1f5f9;
-    --schatten: 0 1px 3px rgba(15,23,42,.08), 0 1px 2px rgba(15,23,42,.06);
+    --cyan: #00E2E2; --blue: #009FF4; --purple: #C15DE6;
+    --bg: #0a0a0b; --panel: #111114; --panel-2: #161619; --panel-3: #0c0c0e;
+    --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+    --ink: #f3f3f6; --ink-2: #a2a2b0; --ink-3: #6a6a78;
+    --ok: #3ad29f; --bad: #f2755a;
+    --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --sans: "Geist", "Avenir Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   html { -webkit-text-size-adjust: 100%; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--sans);
     background: var(--bg);
-    color: var(--text);
+    color: var(--ink);
     font-size: 18px;
     line-height: 1.5;
-    padding: 0 16px calc(120px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing: antialiased;
+    padding: 0 16px calc(130px + env(safe-area-inset-bottom));
+    position: relative;
+    overflow-x: hidden;
   }
-  .wrap { max-width: 640px; margin: 0 auto; }
+  /* Grid-Layer, oben per Radial-Maske ausgeblendet. */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(130% 70% at 50% 0%, #000 25%, transparent 75%);
+    mask-image: radial-gradient(130% 70% at 50% 0%, #000 25%, transparent 75%);
+  }
+  /* Feines Filmkorn. */
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .wrap { max-width: 640px; margin: 0 auto; position: relative; z-index: 1; }
+  ::selection { background: rgba(193,93,230,.35); }
+  svg { display: block; }
+  .ic svg { width: 100%; height: 100%; }
+
+  /* ===== Marken-Zeile ===== */
+  /* Der Würfel ist nicht quadratisch (viewBox 1186 × 1354), deshalb nur die
+     Höhe setzen. Größenverhältnis und blauer Schein aus dem EdgeVision-Wizard. */
+  .brand { display: flex; align-items: center; gap: 12px; padding: 22px 0 6px; }
+  .brand .cube { height: 34px; width: auto; filter: drop-shadow(0 0 14px rgba(0,159,244,.35)); }
+  .brand .wm { height: 24px; width: auto; opacity: .95; }
+  .brand .sep { width: 1px; height: 16px; background: var(--line-2); }
+  .brand .tag { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-3); }
 
   /* ===== Kopf ===== */
-  header { text-align: center; padding: 32px 8px 20px; }
-  header .icon {
-    font-size: 52px; line-height: 1;
-    display: inline-block; margin-bottom: 8px;
-  }
-  header h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
-  header p { color: var(--text-leise); font-size: 17px; margin-top: 6px; }
+  header.hero { padding: 26px 0 24px; }
+  .kicker { font-family: var(--mono); font-size: 11.5px; letter-spacing: .24em; text-transform: uppercase; color: var(--cyan); margin-bottom: 16px; display: flex; align-items: center; gap: 11px; }
+  .kicker::before { content: ""; width: 26px; height: 1px; background: var(--cyan); }
+  header.hero h1 { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+  header.hero h1 .em { color: var(--cyan); }
+  header.hero p { color: var(--ink-2); font-size: 17px; margin-top: 12px; text-wrap: balance; }
 
   /* ===== Karten ===== */
   .karte {
-    background: var(--karte);
-    border: 1px solid var(--rand);
+    background: linear-gradient(180deg, var(--panel), var(--panel-3));
+    border: 1px solid var(--line-2);
     border-radius: 18px;
     padding: 20px;
     margin-bottom: 16px;
-    box-shadow: var(--schatten);
+    box-shadow: 0 40px 90px -50px rgba(0,0,0,.9);
   }
   .schritt-nr {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 30px; height: 30px; border-radius: 50%;
-    background: var(--akzent); color: #fff; font-weight: 700; font-size: 16px;
-    margin-right: 10px; flex-shrink: 0;
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1px solid rgba(0,226,226,.45); background: rgba(0,226,226,.07);
+    color: var(--cyan); font-family: var(--mono); font-weight: 500; font-size: 15px;
+    margin-right: 12px; flex-shrink: 0;
   }
-  .schritt-kopf { display: flex; align-items: center; margin-bottom: 16px; }
-  .schritt-kopf h2 { font-size: 20px; font-weight: 700; }
+  .schritt-kopf { display: flex; align-items: center; margin-bottom: 18px; }
+  .schritt-kopf h2 { font-size: 20px; font-weight: 700; letter-spacing: -.015em; }
 
   /* ===== Auswahl-Bereich ===== */
   .dropzone {
-    border: 3px dashed #c7d2fe;
-    background: var(--akzent-hell);
+    border: 2px dashed var(--line-2);
+    background: var(--panel-2);
     border-radius: 16px;
     padding: 36px 20px;
     text-align: center;
@@ -72,10 +102,10 @@
     user-select: none;
   }
   .dropzone:active { transform: scale(.99); }
-  .dropzone.hover { background: #e0e7ff; border-color: var(--akzent); }
-  .dropzone .plus { font-size: 44px; line-height: 1; margin-bottom: 8px; }
-  .dropzone .haupt { font-size: 19px; font-weight: 700; color: var(--akzent-dunkel); }
-  .dropzone .neben { font-size: 15px; color: var(--text-leise); margin-top: 4px; }
+  .dropzone.hover { background: rgba(0,226,226,.06); border-color: var(--cyan); }
+  .dropzone .plus { width: 44px; height: 44px; margin: 0 auto 12px; color: var(--cyan); }
+  .dropzone .haupt { font-size: 19px; font-weight: 700; color: var(--ink); }
+  .dropzone .neben { font-size: 15px; color: var(--ink-3); margin-top: 5px; }
   #fileInput { display: none; }
 
   /* ===== Bilderliste ===== */
@@ -83,127 +113,173 @@
   .liste:empty { margin-top: 0; }
   .bild-zeile {
     display: flex; align-items: center; gap: 12px;
-    background: #fff; border: 1px solid var(--rand); border-radius: 14px;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px;
     padding: 10px;
   }
   .thumb {
     width: 60px; height: 60px; border-radius: 10px; object-fit: cover;
-    background: #e2e8f0; flex-shrink: 0;
+    background: var(--panel-3); flex-shrink: 0; border: 1px solid var(--line);
   }
   .bild-info { flex: 1; min-width: 0; }
-  .bild-info .nr { font-weight: 700; font-size: 15px; color: var(--akzent); }
+  .bild-info .nr { font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
   .bild-info .name {
-    font-size: 14px; color: var(--text-leise);
+    font-size: 14px; color: var(--ink-2); margin-top: 2px;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .bild-aktionen { display: flex; gap: 6px; flex-shrink: 0; }
   .mini-btn {
-    width: 40px; height: 40px; border-radius: 10px;
-    border: 1px solid var(--rand); background: #f8fafc;
-    font-size: 20px; cursor: pointer; color: var(--text);
+    width: 42px; height: 42px; border-radius: 11px;
+    border: 1px solid var(--line-2); background: var(--panel);
+    cursor: pointer; color: var(--ink-2);
     display: flex; align-items: center; justify-content: center;
-    transition: background .12s;
+    transition: background .12s, color .12s, border-color .12s;
   }
-  .mini-btn:active { background: #e2e8f0; }
-  .mini-btn:disabled { opacity: .3; cursor: default; }
-  .mini-btn.loeschen { color: var(--rot); }
+  .mini-btn svg { width: 18px; height: 18px; }
+  .mini-btn:active { background: var(--panel-2); color: var(--ink); border-color: var(--ink-3); }
+  .mini-btn:disabled { opacity: .28; cursor: default; }
+  .mini-btn.loeschen { color: var(--bad); }
 
   /* ===== Name ===== */
-  label.feld-label { display: block; font-weight: 600; font-size: 16px; margin-bottom: 8px; }
+  label.feld-label { display: block; font-weight: 600; font-size: 16px; margin-bottom: 10px; color: var(--ink); }
   #nameInput {
-    width: 100%; font-size: 18px; padding: 14px 16px;
-    border: 2px solid var(--rand); border-radius: 12px;
-    font-family: inherit; color: var(--text); background: #fff;
+    width: 100%; font-size: 18px; padding: 15px 16px;
+    border: 1px solid var(--line-2); border-radius: 12px;
+    font-family: inherit; color: var(--ink); background: var(--panel-3);
+    outline: none; transition: border-color .15s;
   }
-  #nameInput:focus { outline: none; border-color: var(--akzent); }
+  #nameInput::placeholder { color: var(--ink-3); }
+  #nameInput:focus { border-color: var(--cyan); }
   .datei-vorschau {
-    margin-top: 12px; font-size: 15px; color: var(--text-leise);
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    margin-top: 14px; font-family: var(--mono); font-size: 13px; color: var(--ink-3);
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap; letter-spacing: .03em;
   }
-  .datei-vorschau strong { color: var(--akzent-dunkel); font-weight: 700; word-break: break-all; }
+  .datei-vorschau strong { color: var(--cyan); font-weight: 500; word-break: break-all; }
 
   /* ===== Aktionsleiste unten ===== */
   .aktions-leiste {
     position: fixed; left: 0; right: 0; bottom: 0;
-    background: rgba(255,255,255,.92);
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-    border-top: 1px solid var(--rand);
+    background: rgba(10,10,11,.86);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line);
     padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
     z-index: 20;
   }
   .aktions-leiste .inner { max-width: 640px; margin: 0 auto; }
+  /* Einziger Gradient im Werkzeug: der Haupt-Button. */
   .haupt-btn {
-    width: 100%; font-size: 20px; font-weight: 700;
+    width: 100%; font-size: 19px; font-weight: 700;
     padding: 18px; border: none; border-radius: 14px;
-    background: var(--akzent); color: #fff; cursor: pointer;
-    font-family: inherit;
-    transition: background .15s, transform .1s, opacity .15s;
+    background: linear-gradient(100deg, var(--cyan), var(--blue));
+    color: #04121a; cursor: pointer; font-family: inherit;
+    box-shadow: 0 10px 30px -12px rgba(0,226,226,.5);
+    transition: filter .15s, transform .1s, opacity .15s;
     display: flex; align-items: center; justify-content: center; gap: 10px;
   }
-  .haupt-btn:active { transform: scale(.99); background: var(--akzent-dunkel); }
-  .haupt-btn:disabled { background: #cbd5e1; cursor: default; }
+  .haupt-btn svg { width: 20px; height: 20px; flex: none; }
+  .haupt-btn:active { transform: scale(.99); filter: brightness(1.07); }
+  .haupt-btn:disabled { background: var(--panel-2); color: var(--ink-3); box-shadow: none; cursor: default; }
 
   /* ===== Fortschritt ===== */
-  .fortschritt { display: none; margin-top: 4px; }
+  .fortschritt { display: none; margin-top: 6px; }
   .fortschritt.an { display: block; }
-  .balken-bg { height: 8px; background: var(--rand); border-radius: 99px; overflow: hidden; margin-top: 10px; }
-  .balken { height: 100%; width: 0%; background: var(--akzent); border-radius: 99px; transition: width .2s; }
-  .fortschritt-text { font-size: 14px; color: var(--text-leise); text-align: center; margin-top: 6px; }
+  .balken-bg { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 12px; }
+  .balken { height: 100%; width: 0%; background: var(--cyan); border-radius: 99px; transition: width .2s; }
+  .fortschritt-text { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; color: var(--ink-3); text-align: center; margin-top: 8px; }
 
   /* ===== Erfolg ===== */
   .erfolg {
     display: none;
-    background: var(--gruen-hell); border: 1px solid #bbf7d0;
-    border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 16px;
+    background: rgba(58,210,159,.07); border: 1px solid rgba(58,210,159,.4);
+    border-radius: 16px; padding: 22px; text-align: center; margin-bottom: 16px;
   }
-  .erfolg.an { display: block; animation: pop .3s ease; }
-  @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  .erfolg .haken { font-size: 40px; }
-  .erfolg h3 { color: #15803d; font-size: 20px; margin: 6px 0; }
-  .erfolg p { color: #166534; font-size: 15px; margin-bottom: 14px; word-break: break-all; }
+  .erfolg.an { display: block; }
+  .erfolg .haken { width: 40px; height: 40px; margin: 0 auto 10px; color: var(--ok); }
+  .erfolg h3 { color: var(--ok); font-size: 20px; margin-bottom: 8px; letter-spacing: -.015em; }
+  .erfolg p { color: var(--ink-2); font-family: var(--mono); font-size: 13px; margin-bottom: 18px; word-break: break-all; letter-spacing: .03em; }
   .erfolg .dl-btn {
-    display: inline-block; background: var(--gruen); color: #fff;
+    display: inline-flex; align-items: center; gap: 9px;
+    background: var(--ok); color: #04140e;
     text-decoration: none; font-weight: 700; font-size: 17px;
-    padding: 14px 24px; border-radius: 12px;
+    padding: 15px 24px; border-radius: 12px;
   }
+  .erfolg .dl-btn svg { width: 18px; height: 18px; }
 
   /* ===== Datenschutz-Hinweis ===== */
   .hinweis {
-    text-align: center; font-size: 14px; color: var(--text-leise);
-    padding: 8px 16px 24px; display: flex; align-items: center;
-    justify-content: center; gap: 6px;
+    text-align: center; font-family: var(--mono); font-size: 11.5px; letter-spacing: .04em;
+    color: var(--ink-3); padding: 10px 16px 8px; display: flex; align-items: center;
+    justify-content: center; gap: 8px; line-height: 1.7;
   }
+  .hinweis .ic { width: 14px; height: 14px; flex: none; }
+
+  /* ===== Fuß ===== */
+  footer { border-top: 1px solid var(--line); margin-top: 22px; padding: 22px 0 8px; }
+  .foot-b { display: flex; align-items: center; justify-content: center; gap: 11px; color: var(--ink-3); }
+  .foot-b .cube { height: 20px; width: auto; opacity: .85; }
+  .foot-b span { font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; }
 
   /* ===== Fehler-Toast ===== */
   .toast {
-    position: fixed; left: 16px; right: 16px; bottom: 100px;
+    position: fixed; left: 16px; right: 16px; bottom: 108px;
     max-width: 608px; margin: 0 auto;
-    background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
-    padding: 14px 16px; border-radius: 12px; font-size: 15px;
-    box-shadow: 0 4px 12px rgba(0,0,0,.1);
+    background: var(--panel); border: 1px solid rgba(242,117,90,.45); color: var(--ink);
+    padding: 15px 16px; border-radius: 12px; font-size: 15px;
+    box-shadow: 0 24px 60px -20px rgba(0,0,0,.9);
     z-index: 30; opacity: 0; transform: translateY(10px);
     transition: opacity .25s, transform .25s; pointer-events: none;
   }
   .toast.an { opacity: 1; transform: translateY(0); }
 
-  .leer-hinweis { color: var(--text-leise); font-size: 15px; text-align: center; padding: 8px 0 2px; }
+  .leer-hinweis { color: var(--ink-3); font-size: 15px; text-align: center; padding: 10px 0 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .haupt-btn, .dropzone, .mini-btn, .balken, .toast { transition: none; }
+  }
 </style>
 </head>
 <body>
+
+<!--
+  EDGE-Würfel, übernommen aus edgevision-factory/zielgruppen-wizard/edge-cube.svg.
+  Die clipPath-Definitionen des Originals fehlen absichtlich: sie werden dort nur
+  von leeren Gruppen referenziert und zeichnen nichts. Gradient-IDs mit "ec-"
+  vorangestellt, damit nichts kollidiert.
+-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="edge-cube" viewBox="0 0 1186 1354">
+    <linearGradient id="ec-g1" x1="466" y1="532.84" x2="1582" y2="532.84" gradientTransform="translate(-429.25 1201.9) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset=".16" stop-color="#3f55e3"/><stop offset=".71" stop-color="#1bace3"/>
+    </linearGradient>
+    <linearGradient id="ec-g2" x1="471.6" y1="540.16" x2="1567.74" y2="540.16" gradientTransform="translate(-429.25 1201.9) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset=".11" stop-color="#7c8eff"/><stop offset=".81" stop-color="#96ffff"/>
+    </linearGradient>
+    <path fill="url(#ec-g1)" d="M1145.9,322.04L601.9,27.81c-3.84-2.06-8.45-2.06-12.29,0L45.98,319.99c-5.7,3.08-9.24,9.04-9.23,15.52v670.54c0,4.07,2.23,7.81,5.81,9.74l545.51,294.29c4.4,2.37,9.7,2.37,14.1,0l542.37-290.83c5.06-2.71,8.21-7.98,8.21-13.72V333.44c-.02-4.77-2.65-9.14-6.85-11.4ZM575.23,1251.43L74.9,981.06V363.92l500.33,271.84v615.67ZM590.66,602.68L94,335.27,591.39,64.9l498.86,268.9-499.59,268.88ZM1109.35,981.05l-497.39,268.9v-614.19l497.39-268.9v614.19Z"/>
+    <path fill="url(#ec-g2)" d="M1131.48,320.68L601.18,33.08c-3.97-2.14-8.76-2.14-12.73,0L50.83,322.18c-4.34,2.32-7.06,6.84-7.08,11.77l-1.4,657.43c-.01,4.95,2.71,9.51,7.07,11.85l536.63,287.19c3.95,2.11,8.69,2.11,12.64,0l532.72-284.74c4.36-2.33,7.08-6.87,7.08-11.81V332.47c0-4.92-2.68-9.45-7.01-11.79ZM575.23,1251.42L74.9,981.06V363.92l500.33,271.84v615.66ZM590.66,602.68L94,335.27,591.39,64.9l498.86,268.9-499.59,268.88ZM1109.35,981.05l-497.39,268.9v-614.19l497.39-268.9v614.19Z"/>
+    <polygon fill="#15759f" points="606.82 1250.69 611.96 1249.96 611.96 635.75 1109.35 366.86 1109.35 358.04 607.55 635.75 606.82 1250.69"/>
+  </symbol>
+</svg>
+
 <div class="wrap">
 
-  <header>
-    <div class="icon">📄</div>
-    <h1>Fotos zu PDF</h1>
-    <p>Bilder auswählen, Name eingeben, fertig.</p>
+  <div class="brand">
+    <svg class="cube" viewBox="0 0 1186 1354"><use href="#edge-cube"/></svg>
+    <img class="wm" src="data:image/png;base64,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" alt="EDGE Digital">
+    <span class="sep"></span>
+    <span class="tag">Fotos&nbsp;zu&nbsp;PDF</span>
+  </div>
+
+  <header class="hero">
+    <div class="kicker">Bilder → Ein Dokument</div>
+    <h1>Fotos rein.<br><span class="em">PDF raus.</span></h1>
+    <p>Bilder auswählen, Reihenfolge prüfen, Name eingeben. Fertig.</p>
   </header>
 
   <!-- Erfolgs-Box (erscheint nach Erstellung) -->
   <div class="erfolg" id="erfolgBox">
-    <div class="haken">✅</div>
-    <h3>PDF ist fertig!</h3>
+    <div class="haken ic" data-ic="check-circle"></div>
+    <h3>PDF ist fertig</h3>
     <p id="erfolgName"></p>
-    <a class="dl-btn" id="erfolgDownload" href="#">📥 PDF speichern</a>
+    <a class="dl-btn" id="erfolgDownload" href="#"><span class="ic" data-ic="download"></span> PDF speichern</a>
   </div>
 
   <!-- Schritt 1: Bilder -->
@@ -214,7 +290,7 @@
     </div>
 
     <div class="dropzone" id="dropzone">
-      <div class="plus">➕</div>
+      <div class="plus ic" data-ic="image-plus"></div>
       <div class="haupt">Hier tippen zum Auswählen</div>
       <div class="neben">oder Bilder hierher ziehen</div>
     </div>
@@ -238,8 +314,16 @@
   </div>
 
   <div class="hinweis">
-    🔒 Deine Bilder bleiben auf dem Gerät. Nichts wird ins Internet geladen.
+    <span class="ic" data-ic="lock"></span>
+    Die Bilder bleiben auf dem Gerät. Nichts wird ins Internet geladen.
   </div>
+
+  <footer>
+    <div class="foot-b">
+      <svg class="cube" viewBox="0 0 1186 1354"><use href="#edge-cube"/></svg>
+      <span>Gebaut von EDGE Digital</span>
+    </div>
+  </footer>
 
 </div>
 
@@ -247,7 +331,7 @@
 <div class="aktions-leiste">
   <div class="inner">
     <button class="haupt-btn" id="erstellenBtn" disabled>
-      <span id="btnText">📄 PDF erstellen</span>
+      <span class="ic" data-ic="file-text"></span><span id="btnText">PDF erstellen</span>
     </button>
     <div class="fortschritt" id="fortschritt">
       <div class="balken-bg"><div class="balken" id="balken"></div></div>
@@ -259,6 +343,23 @@
 <div class="toast" id="toast"></div>
 
 <script>
+/* ============================================================
+   Icons (Lucide). Bewusst groß gehalten, damit sie auch auf
+   einem Handy und für nicht so gute Augen klar erkennbar sind.
+   ============================================================ */
+const S = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">';
+const ICONS = {
+  'image-plus': S + '<path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg>',
+  'file-text': S + '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
+  'check-circle': S + '<path d="M21.8 10A10 10 0 1 1 17 3.34"/><path d="m9 11 3 3L22 4"/></svg>',
+  download: S + '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>',
+  lock: S + '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  up: S + '<path d="m18 15-6-6-6 6"/></svg>',
+  down: S + '<path d="m6 9 6 6 6-6"/></svg>',
+  x: S + '<path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+};
+document.querySelectorAll('[data-ic]').forEach(el => { const k = el.dataset.ic; if (ICONS[k]) el.innerHTML = ICONS[k]; });
+
 /* ============================================================
    Fotos zu PDF  –  läuft komplett im Browser, ohne Server.
    Kern: Jedes Bild wird EXIF-korrekt auf ein Canvas gezeichnet,
@@ -337,17 +438,17 @@ function render() {
         <div class="name">${escapeHtml(b.file.name)}</div>
       </div>
       <div class="bild-aktionen">
-        <button class="mini-btn" data-akt="hoch" data-id="${b.id}" ${i === 0 ? 'disabled' : ''} aria-label="nach oben">▲</button>
-        <button class="mini-btn" data-akt="runter" data-id="${b.id}" ${i === bilder.length - 1 ? 'disabled' : ''} aria-label="nach unten">▼</button>
-        <button class="mini-btn loeschen" data-akt="loeschen" data-id="${b.id}" aria-label="löschen">✕</button>
+        <button class="mini-btn" data-akt="hoch" data-id="${b.id}" ${i === 0 ? 'disabled' : ''} aria-label="nach oben">${ICONS.up}</button>
+        <button class="mini-btn" data-akt="runter" data-id="${b.id}" ${i === bilder.length - 1 ? 'disabled' : ''} aria-label="nach unten">${ICONS.down}</button>
+        <button class="mini-btn loeschen" data-akt="loeschen" data-id="${b.id}" aria-label="löschen">${ICONS.x}</button>
       </div>`;
     listeEl.appendChild(zeile);
   });
 
   erstellenBtn.disabled = bilder.length === 0;
   btnText.textContent = bilder.length
-    ? `📄 PDF aus ${bilder.length} ${bilder.length === 1 ? 'Bild' : 'Bildern'} erstellen`
-    : '📄 PDF erstellen';
+    ? `PDF aus ${bilder.length} ${bilder.length === 1 ? 'Bild' : 'Bildern'} erstellen`
+    : 'PDF erstellen';
 }
 
 // Klicks auf Hoch/Runter/Löschen
