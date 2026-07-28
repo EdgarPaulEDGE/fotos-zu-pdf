@@ -3,12 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0b">
+<meta name="theme-color" content="#030309">
 <title>EDGE // Fotos zu PDF</title>
 <meta name="description" content="Mehrere Bilder in eine PDF verwandeln, direkt im Browser. Nichts wird hochgeladen.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   /* ===== Grundlagen =====
      EDGE-Stil, aber alle Schriftgrößen und Klickflächen bleiben so groß wie
@@ -16,13 +13,35 @@
      treffen wollen. Geändert hat sich das Aussehen, nicht die Ergonomie. */
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   :root {
-    --cyan: #00E2E2; --blue: #009FF4; --purple: #C15DE6;
-    --bg: #0a0a0b; --panel: #111114; --panel-2: #161619; --panel-3: #0c0c0e;
-    --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
-    --ink: #f3f3f6; --ink-2: #a2a2b0; --ink-3: #6a6a78;
-    --ok: #3ad29f; --bad: #f2755a;
-    --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
-    --sans: "Geist", "Avenir Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Wizard-Linie, uebernommen aus edgevision-factory/zielgruppen-wizard.
+     Die alten Namen bleiben als Bruecken erhalten, damit keine einzige
+     Komponenten-Regel angefasst werden muss. */
+  --raum: #030309;
+  --weiss: #F4F6FF;
+  --w-70: rgba(244, 246, 255, 0.70);
+  --w-45: rgba(244, 246, 255, 0.45);
+  --w-25: rgba(244, 246, 255, 0.25);
+  --hairline: rgba(244, 246, 255, 0.14);
+  --hairline-stark: rgba(244, 246, 255, 0.28);
+  --glas: rgba(10, 12, 24, 0.40);
+  --cyan: #00E2E2; --blau: #009FF4; --purple: #C15DE6;
+  --font: "Avenir Next", Avenir, "Nunito Sans", "Segoe UI", sans-serif;
+
+  /* Bruecken auf die frueheren Namen */
+  --bg: var(--raum);
+  --panel: var(--glas);
+  --panel-2: rgba(244, 246, 255, 0.045);
+  --panel-3: rgba(3, 3, 9, 0.55);
+  --line: var(--hairline);
+  --line-2: var(--hairline-stark);
+  --ink: var(--weiss);
+  --ink-2: var(--w-70);
+  --ink-3: var(--w-45);
+  --blue: var(--blau);
+  --sans: var(--font);
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --ok: #3ad29f;
+  --bad: #FF6B6B;
   }
   html { -webkit-text-size-adjust: 100%; }
   body {
@@ -36,20 +55,23 @@
     position: relative;
     overflow-x: hidden;
   }
-  /* Grid-Layer, oben per Radial-Maske ausgeblendet. */
+  /* ---- Raum-Ebenen aus dem Wizard: Sterne, Nebel, Vignette ---- */
+  #kosmos { position: fixed; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; }
   body::before {
-    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
-    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
-    background-size: 48px 48px;
-    -webkit-mask-image: radial-gradient(130% 70% at 50% 0%, #000 25%, transparent 75%);
-    mask-image: radial-gradient(130% 70% at 50% 0%, #000 25%, transparent 75%);
+    content: ""; position: fixed; inset: -20%; z-index: 1; pointer-events: none; filter: blur(60px);
+    background:
+      radial-gradient(38% 30% at 78% 28%, rgba(0, 159, 244, 0.10), transparent 70%),
+      radial-gradient(34% 28% at 18% 78%, rgba(193, 93, 230, 0.11), transparent 70%),
+      radial-gradient(24% 20% at 62% 82%, rgba(0, 226, 226, 0.07), transparent 70%);
   }
-  /* Feines Filmkorn. */
   body::after {
-    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .035;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    content: ""; position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(140% 120% at 50% 42%, transparent 50%, rgba(1, 1, 4, 0.88) 100%);
   }
-  .wrap { max-width: 640px; margin: 0 auto; position: relative; z-index: 1; }
+
+
+
+  .wrap { max-width: 640px; margin: 0 auto; position: relative; z-index: 3; }
   ::selection { background: rgba(193,93,230,.35); }
   svg { display: block; }
   .ic svg { width: 100%; height: 100%; }
@@ -73,7 +95,7 @@
 
   /* ===== Karten ===== */
   .karte {
-    background: linear-gradient(180deg, var(--panel), var(--panel-3));
+    background: var(--glas); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--line-2);
     border-radius: 18px;
     padding: 20px;
@@ -168,7 +190,7 @@
   /* Einziger Gradient im Werkzeug: der Haupt-Button. */
   .haupt-btn {
     width: 100%; font-size: 19px; font-weight: 700;
-    padding: 18px; border: none; border-radius: 14px;
+    padding: 18px; border: none; border-radius: 999px;
     background: linear-gradient(100deg, var(--cyan), var(--blue));
     color: #04121a; cursor: pointer; font-family: inherit;
     box-shadow: 0 10px 30px -12px rgba(0,226,226,.5);
@@ -238,6 +260,7 @@
 </style>
 </head>
 <body>
+<canvas id="kosmos"></canvas>
 
 <!--
   EDGE-Würfel, übernommen aus edgevision-factory/zielgruppen-wizard/edge-cube.svg.
@@ -732,6 +755,90 @@ function zeigeToast(text) {
 // Start
 aktualisiereVorschau();
 render();
+</script>
+<script>
+/* Sternenfeld, leichte Fassung ohne three.js.
+   Bewusst so: dieses Werkzeug laeuft oft am Handy, und 691 KB Bibliothek
+   fuer einen Hintergrund waeren dort die falsche Rechnung. */
+const STERNFARBEN = ['#FFFFFF', '#9CC5FF', '#009FF4', '#00E2E2', '#C15DE6'];
+const STERNGEWICHT = [0.42, 0.26, 0.14, 0.11, 0.07];
+const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* ---------------------------------------------------------------------------
+   Rueckfall: 2D-Sternenfeld
+   Etwa 500 Punkte, gleiche Farben, Tiefenstaffelung, langsame Drehung.
+   Kostet keine Bibliothek und laeuft ueberall.
+   ------------------------------------------------------------------------- */
+function feldStarten(canvas) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  let breite = 0, hoehe = 0, dpr = 1, punkte = [];
+  let mausX = 0, mausY = 0, zielX = 0, zielY = 0;
+
+  const farbeZiehen = () => {
+    let r = Math.random(), summe = 0;
+    for (let i = 0; i < STERNFARBEN.length; i++) { summe += STERNGEWICHT[i]; if (r <= summe) return STERNFARBEN[i]; }
+    return STERNFARBEN[0];
+  };
+
+  function aufbauen() {
+    dpr = Math.min(devicePixelRatio || 1, 1.75);
+    breite = canvas.width = Math.floor(innerWidth * dpr);
+    hoehe = canvas.height = Math.floor(innerHeight * dpr);
+    canvas.style.width = innerWidth + 'px';
+    canvas.style.height = innerHeight + 'px';
+    const anzahl = innerWidth < 900 ? 260 : 520;
+    const mitteX = breite / 2, mitteY = hoehe * 0.42;
+    punkte = [];
+    for (let i = 0; i < anzahl; i++) {
+      const t = Math.sqrt(Math.random());
+      const tiefe = 0.25 + Math.random() * 0.75;
+      punkte.push({
+        winkel: Math.random() * Math.PI * 2,
+        radius: t * Math.max(breite, hoehe) * 0.78,
+        tiefe, mitteX, mitteY,
+        groesse: (0.5 + Math.random() * 1.5) * tiefe * dpr,
+        farbe: farbeZiehen(),
+        deckkraft: (0.30 + Math.random() * 0.55) * tiefe,
+        flackern: Math.random() * Math.PI * 2,
+        tempo: (0.00006 + Math.random() * 0.00010) * (0.4 + tiefe),
+      });
+    }
+  }
+
+  function zeichnen(zeit) {
+    ctx.clearRect(0, 0, breite, hoehe);
+    mausX += (zielX - mausX) * 0.04;
+    mausY += (zielY - mausY) * 0.04;
+    for (const p of punkte) {
+      if (!ruhig) p.winkel += p.tempo;
+      const x = p.mitteX + Math.cos(p.winkel) * p.radius + mausX * p.tiefe * 26 * dpr;
+      const y = p.mitteY + Math.sin(p.winkel) * p.radius * 0.55 + mausY * p.tiefe * 18 * dpr;
+      if (x < -20 || x > breite + 20 || y < -20 || y > hoehe + 20) continue;
+      const puls = ruhig ? 1 : 0.72 + 0.28 * Math.sin(zeit * 0.0012 + p.flackern);
+      ctx.globalAlpha = p.deckkraft * puls;
+      ctx.fillStyle = p.farbe;
+      ctx.beginPath(); ctx.arc(x, y, p.groesse, 0, 6.283); ctx.fill();
+      if (p.groesse > 1.5 * dpr) {
+        ctx.globalAlpha = p.deckkraft * puls * 0.16;
+        ctx.beginPath(); ctx.arc(x, y, p.groesse * 4, 0, 6.283); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (!ruhig) requestAnimationFrame(zeichnen);
+  }
+
+  addEventListener('pointermove', e => {
+    zielX = (e.clientX / innerWidth - 0.5) * 2;
+    zielY = (e.clientY / innerHeight - 0.5) * 2;
+  }, { passive: true });
+  let umbau;
+  addEventListener('resize', () => { clearTimeout(umbau); umbau = setTimeout(() => { aufbauen(); if (ruhig) zeichnen(0); }, 200); });
+
+  aufbauen();
+  zeichnen(0);
+}
+
+feldStarten(document.getElementById('kosmos'));
 </script>
 </body>
 </html>
